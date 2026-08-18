@@ -1,0 +1,93 @@
+{% extends "core/base.html" %}
+{% block title %}Justin Board · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+  <div class="d-flex align-items-center justify-content-between mb-3">
+    <div>
+      <h1 class="h3 text-heading mb-1">Justin Board</h1>
+      <p class="text-secondary mb-0">Lower-third / CG graphic elements.</p>
+    </div>
+    {% if can_manage %}
+      <a class="btn btn-primary" href="{% url 'justins:create' %}"><i class="bi bi-plus-lg"></i> New Justin</a>
+    {% endif %}
+  </div>
+
+  <form method="get" class="card glass mb-3">
+    <div class="card-body d-flex flex-wrap gap-2 align-items-end">
+      <div>
+        <label class="form-label small text-secondary">Status</label>
+        <select name="status" class="form-select" onchange="this.form.submit()">
+          <option value="">All</option>
+          {% for sval, slabel in statuses %}
+            <option value="{{ sval }}" {% if selected_status == sval %}selected{% endif %}>{{ slabel }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="flex-grow-1">
+        <label class="form-label small text-secondary">Search</label>
+        <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search headline…">
+      </div>
+      <button class="btn btn-outline-secondary" type="submit"><i class="bi bi-search"></i></button>
+    </div>
+  </form>
+
+  <div class="card">
+    <div class="card-body p-0">
+      <table class="table table-glass align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Priority</th><th>Headline</th><th>Template</th><th>Style</th>
+            <th>Status</th><th>Schedule</th><th>Approved by</th><th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for j in justins %}
+            <tr>
+              <td class="text-heading">{{ j.priority }}</td>
+              <td class="text-heading">{{ j.headline|truncatechars:60 }}{% if j.subtext %}<div class="small text-secondary">{{ j.subtext|truncatechars:60 }}</div>{% endif %}</td>
+              <td><span class="badge text-bg-secondary">{{ j.get_template_display }}</span></td>
+              <td><span class="badge text-bg-{{ j.style }}">{{ j.style }}</span></td>
+              <td><span class="badge text-bg-{{ j.status_badge }}">{{ j.get_status_display }}</span></td>
+              <td class="small text-secondary">
+                {% if j.scheduled_start %}{{ j.scheduled_start|date:"m/d H:i" }}{% else %}—{% endif %}
+                {% if j.scheduled_end %} → {{ j.scheduled_end|date:"m/d H:i" }}{% endif %}
+              </td>
+              <td class="small text-secondary">{{ j.approved_by.username|default:"—" }}</td>
+              <td class="text-end">
+                {% if can_manage %}
+                  <a class="btn btn-sm btn-outline-secondary" href="{% url 'justins:edit' j.pk %}" title="Edit"><i class="bi bi-pencil"></i></a>
+                {% endif %}
+                <div class="btn-group">
+                  <button class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown"><i class="bi bi-lightning"></i></button>
+                  <ul class="dropdown-menu dropdown-menu-end glass-strong">
+                    {% if j.status == 'draft' or j.status == 'rejected' %}
+                      <li><form method="post" action="{% url 'justins:transition' j.pk 'submit' %}">{% csrf_token %}<button class="dropdown-item">Submit</button></form></li>
+                    {% endif %}
+                    {% if can_approve and j.status == 'pending' %}
+                      <li><form method="post" action="{% url 'justins:transition' j.pk 'approve' %}">{% csrf_token %}<button class="dropdown-item text-success">Approve</button></form></li>
+                      <li><form method="post" action="{% url 'justins:transition' j.pk 'reject' %}">{% csrf_token %}<button class="dropdown-item text-danger">Reject</button></form></li>
+                    {% endif %}
+                    {% if j.status == 'approved' %}
+                      <li><form method="post" action="{% url 'justins:transition' j.pk 'on_air' %}">{% csrf_token %}<button class="dropdown-item text-primary">Set On Air</button></form></li>
+                    {% endif %}
+                    {% if j.status == 'on_air' %}
+                      <li><form method="post" action="{% url 'justins:transition' j.pk 'aired' %}">{% csrf_token %}<button class="dropdown-item">Mark Aired</button></form></li>
+                    {% endif %}
+                    {% if j.status == 'pending' or j.status == 'approved' or j.status == 'on_air' %}
+                      <li><form method="post" action="{% url 'justins:transition' j.pk 'recall' %}">{% csrf_token %}<button class="dropdown-item">Recall to Draft</button></form></li>
+                    {% endif %}
+                    {% if can_manage and j.status != 'on_air' %}
+                      <li><hr class="dropdown-divider"></li>
+                      <li><form method="post" action="{% url 'justins:transition' j.pk 'delete' %}" onsubmit="return confirm('Delete this justin?');">{% csrf_token %}<button class="dropdown-item text-danger">Delete</button></form></li>
+                    {% endif %}
+                  </ul>
+                </div>
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="8"><div class="empty-state">No justins yet.</div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endblock %}

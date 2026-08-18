@@ -1,0 +1,77 @@
+{% extends "core/base.html" %}
+{% block title %}Dashboard · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+  <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
+    <div>
+      <h1 class="h3 text-heading mb-1">Dashboard</h1>
+      <p class="text-secondary mb-0">Broadcast control console — overview of live output.</p>
+    </div>
+    <div class="d-flex gap-2">
+      <a class="btn btn-outline-secondary" href="{% url 'tickers:create' %}"><i class="bi bi-type"></i> New Ticker</a>
+      <a class="btn btn-primary" href="{% url 'justins:create' %}"><i class="bi bi-card-heading"></i> New Justin</a>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-4">
+    {% for kpi in kpis %}
+      <div class="col-12 col-sm-6 col-xl-3">
+        <a href="{{ kpi.url }}" class="text-decoration-none">
+          <div class="card card-hover h-100">
+            <div class="card-body d-flex align-items-center gap-3">
+              <span class="rounded-circle d-inline-flex align-items-center justify-content-center"
+                    style="width:48px;height:48px;background:var(--bs-{{ kpi.tone }}-bg-subtle);color:var(--bs-{{ kpi.tone }}-text-emphasis)">
+                <i class="bi bi-{{ kpi.icon }} fs-4"></i>
+              </span>
+              <div>
+                <div class="text-secondary small">{{ kpi.label }}</div>
+                <div class="h4 text-heading mb-0">{{ kpi.value }}</div>
+              </div>
+            </div>
+          </div>
+        </a>
+      </div>
+    {% endfor %}
+  </div>
+
+  <div class="row g-3">
+    <div class="col-12 col-lg-8">
+      <div class="card h-100">
+        <div class="card-header glass-strong border-bottom">Recent Activity</div>
+        <div class="card-body p-0">
+          {% if recent_activity %}
+            <ul class="list-group list-group-flush">
+              {% for log in recent_activity %}
+                <li class="list-group-item bg-transparent d-flex justify-content-between align-items-center gap-2">
+                  <div>
+                    <span class="badge text-bg-secondary me-2">{{ log.action }}</span>
+                    <span class="text-heading">{{ log.description|default:log.entity_type }}</span>
+                  </div>
+                  <small class="text-secondary text-nowrap">{{ log.timestamp|date:"M d, H:i" }}</small>
+                </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <div class="empty-state">
+              <i class="bi bi-activity fs-1 text-secondary"></i>
+              <p class="mt-2 mb-0">No activity recorded yet.</p>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    <div class="col-12 col-lg-4">
+      <div class="card h-100">
+        <div class="card-header glass-strong border-bottom">Your Roles</div>
+        <div class="card-body">
+          {% if roles %}
+            <div class="d-flex flex-wrap gap-2">
+              {% for r in roles %}<span class="badge text-bg-secondary">{{ r }}</span>{% endfor %}
+            </div>
+          {% else %}
+            <p class="text-secondary mb-0">No roles assigned.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends "core/base.html" %}
+{% block title %}DataLink Manager · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+  <div class="d-flex align-items-center justify-content-between mb-3">
+    <div>
+      <h1 class="h3 text-heading mb-1">DataLink Manager</h1>
+      <p class="text-secondary mb-0">Connection profiles the CG server uses to pull live output.</p>
+    </div>
+    <a class="btn btn-primary" href="{% url 'datalink:create' %}"><i class="bi bi-plus-lg"></i> New Connection</a>
+  </div>
+
+  <div class="card">
+    <div class="card-body p-0">
+      <table class="table table-glass align-middle mb-0">
+        <thead>
+          <tr><th>Name</th><th>Role / Host</th><th>Status</th><th>Last Sync</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for c in connections %}
+            <tr>
+              <td class="text-heading">{{ c.name }}{% if c.description %}<div class="small text-secondary">{{ c.description|truncatechars:60 }}</div>{% endif %}</td>
+              <td><span class="badge text-bg-secondary">{{ c.db_user }}</span> @ {{ c.host }}:{{ c.port }}</td>
+              <td>
+                {% if c.enabled %}<span class="badge text-bg-success">Enabled</span>{% else %}<span class="badge text-bg-secondary">Disabled</span>{% endif %}
+                {% if c.last_sync_error %}<span class="badge text-bg-danger" title="{{ c.last_sync_error }}">Error</span>{% endif %}
+              </td>
+              <td class="small text-secondary">{{ c.last_sync_at|date:"M d, H:i"|default:"—" }}</td>
+              <td class="text-end">
+                <a class="btn btn-sm btn-outline-secondary" href="{% url 'datalink:edit' c.pk %}" title="Edit"><i class="bi bi-pencil"></i></a>
+                <form method="post" action="{% url 'datalink:test' c.pk %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-outline-info" title="Test connection"><i class="bi bi-plug"></i></button></form>
+                <a class="btn btn-sm btn-outline-primary" href="{% url 'datalink:credentials' c.pk %}" title="CG credentials"><i class="bi bi-key"></i></a>
+                <form method="post" action="{% url 'datalink:delete' c.pk %}" class="d-inline" onsubmit="return confirm('Delete this connection?');">{% csrf_token %}<button class="btn btn-sm btn-outline-danger" title="Delete"><i class="bi bi-trash"></i></button></form>
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5"><div class="empty-state">No DataLink connections yet.</div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endblock %}

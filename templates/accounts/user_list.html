@@ -1,0 +1,37 @@
+{% extends "core/base.html" %}
+{% block title %}Users · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+  <div class="d-flex align-items-center justify-content-between mb-4">
+    <div>
+      <h1 class="h3 text-heading mb-1">Users</h1>
+      <p class="text-secondary mb-0">Manage console accounts and role assignments.</p>
+    </div>
+    <a class="btn btn-primary" href="{% url 'accounts:user_create' %}"><i class="bi bi-person-plus"></i> New User</a>
+  </div>
+
+  <div class="card">
+    <div class="card-body p-0">
+      <table class="table table-glass align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Username</th><th>Email</th><th>Roles</th><th>Active</th><th>Last login</th><th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for u in users %}
+            <tr>
+              <td class="text-heading fw-medium">{{ u.username }}</td>
+              <td>{{ u.email|default:"—" }}</td>
+              <td>{% for g in u.groups.all %}<span class="badge text-bg-secondary me-1">{{ g.name }}</span>{% empty %}<span class="text-secondary">—</span>{% endfor %}</td>
+              <td>{% if u.is_active %}<i class="bi bi-check-circle-fill text-success"></i>{% else %}<i class="bi bi-x-circle text-danger"></i>{% endif %}</td>
+              <td class="text-secondary">{{ u.last_login|date:"M d, H:i"|default:"—" }}</td>
+              <td><a class="btn btn-sm btn-outline-secondary" href="{% url 'accounts:user_edit' u.pk %}"><i class="bi bi-pencil"></i></a></td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="6"><div class="empty-state">No users found.</div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endblock %}

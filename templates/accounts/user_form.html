@@ -1,0 +1,53 @@
+{% extends "core/base.html" %}
+{% load static %}
+{% block title %}{% if editing %}Edit User{% else %}New User{% endif %} · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+  <div class="mb-4">
+    <a href="{% url 'accounts:user_list' %}" class="text-secondary small"><i class="bi bi-arrow-left"></i> Back to users</a>
+    <h1 class="h3 text-heading mb-1">{% if editing %}Edit {{ object.username }}{% else %}New User{% endif %}</h1>
+  </div>
+
+  <div class="card" style="max-width: 640px;">
+    <div class="card-body">
+      <form method="post">
+        {% csrf_token %}
+        {% if not editing %}
+          <div class="mb-3">
+            <label class="form-label">Username</label>
+            {{ form.username }}
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Password</label>
+            {{ form.password1 }}
+            {% if form.password1.help_text %}<div class="form-text">{{ form.password1.help_text }}</div>{% endif %}
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Password confirmation</label>
+            {{ form.password2 }}
+          </div>
+        {% else %}
+          <div class="row g-3">
+            <div class="col-md-6">{{ form.username.label_tag }}{{ form.username }}</div>
+            <div class="col-md-6">{{ form.email.label_tag }}{{ form.email }}</div>
+            <div class="col-md-6">{{ form.first_name.label_tag }}{{ form.first_name }}</div>
+            <div class="col-md-6">{{ form.last_name.label_tag }}{{ form.last_name }}</div>
+            <div class="col-md-6">{{ form.is_active.label_tag }}{{ form.is_active }}</div>
+            <div class="col-md-6">{{ form.is_staff.label_tag }}{{ form.is_staff }}</div>
+          </div>
+        {% endif %}
+
+        <div class="mb-3 mt-3">
+          <label class="form-label">Role</label>
+          <select name="role" class="form-select">
+            {% for role in role_choices %}
+              <option value="{{ role }}" {% if current_role == role %}selected{% endif %}>{{ role }}</option>
+            {% endfor %}
+          </select>
+          <div class="form-text">Role determines accessible modules. Admin has full control.</div>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Save</button>
+      </form>
+    </div>
+  </div>
+{% endblock %}

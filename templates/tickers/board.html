@@ -1,0 +1,97 @@
+{% extends "core/base.html" %}
+{% block title %}Ticker Board · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+  <div class="d-flex align-items-center justify-content-between mb-3">
+    <div>
+      <h1 class="h3 text-heading mb-1">Ticker Board</h1>
+      <p class="text-secondary mb-0">Create and route news crawls to air.</p>
+    </div>
+    {% if can_manage %}
+      <a class="btn btn-primary" href="{% url 'tickers:create' %}"><i class="bi bi-plus-lg"></i> New Ticker</a>
+    {% endif %}
+  </div>
+
+  <form method="get" class="card glass mb-3">
+    <div class="card-body d-flex flex-wrap gap-2 align-items-end">
+      <div>
+        <label class="form-label small text-secondary">Status</label>
+        <select name="status" class="form-select" onchange="this.form.submit()">
+          <option value="">All</option>
+          {% for sval, slabel in statuses %}
+            <option value="{{ sval }}" {% if selected_status == sval %}selected{% endif %}>{{ slabel }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="flex-grow-1">
+        <label class="form-label small text-secondary">Search</label>
+        <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search text…">
+      </div>
+      <button class="btn btn-outline-secondary" type="submit"><i class="bi bi-search"></i></button>
+    </div>
+  </form>
+
+  <div class="card">
+    <div class="card-body p-0">
+      <table class="table table-glass align-middle mb-0">
+        <thead>
+          <tr>
+            <th><a href="?order=priority&dir={% if order == 'priority' and dir == 'desc' %}asc{% else %}desc{% endif %}">Priority</a></th>
+            <th>Text</th>
+            <th>Style</th>
+            <th>Status</th>
+            <th>Schedule</th>
+            <th>Approved by</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for t in tickers %}
+            <tr>
+              <td class="text-heading">{{ t.priority }}</td>
+              <td class="text-heading">{{ t.text|truncatechars:80 }}</td>
+              <td><span class="badge text-bg-{{ t.style }}">{{ t.style }}</span></td>
+              <td><span class="badge text-bg-{{ t.status_badge }}">{{ t.get_status_display }}</span></td>
+              <td class="small text-secondary">
+                {% if t.scheduled_start %}{{ t.scheduled_start|date:"m/d H:i" }}{% else %}—{% endif %}
+                {% if t.scheduled_end %} → {{ t.scheduled_end|date:"m/d H:i" }}{% endif %}
+              </td>
+              <td class="small text-secondary">{{ t.approved_by.username|default:"—" }}</td>
+              <td class="text-end">
+                {% if can_manage %}
+                  <a class="btn btn-sm btn-outline-secondary" href="{% url 'tickers:edit' t.pk %}" title="Edit"><i class="bi bi-pencil"></i></a>
+                {% endif %}
+                <div class="btn-group">
+                  <button class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown"><i class="bi bi-lightning"></i></button>
+                  <ul class="dropdown-menu dropdown-menu-end glass-strong">
+                    {% if t.status == 'draft' or t.status == 'rejected' %}
+                      <li><form method="post" action="{% url 'tickers:transition' t.pk 'submit' %}">{% csrf_token %}<button class="dropdown-item">Submit</button></form></li>
+                    {% endif %}
+                    {% if can_approve and t.status == 'pending' %}
+                      <li><form method="post" action="{% url 'tickers:transition' t.pk 'approve' %}">{% csrf_token %}<button class="dropdown-item text-success">Approve</button></form></li>
+                      <li><form method="post" action="{% url 'tickers:transition' t.pk 'reject' %}">{% csrf_token %}<button class="dropdown-item text-danger">Reject</button></form></li>
+                    {% endif %}
+                    {% if t.status == 'approved' %}
+                      <li><form method="post" action="{% url 'tickers:transition' t.pk 'on_air' %}">{% csrf_token %}<button class="dropdown-item text-primary">Set On Air</button></form></li>
+                    {% endif %}
+                    {% if t.status == 'on_air' %}
+                      <li><form method="post" action="{% url 'tickers:transition' t.pk 'aired' %}">{% csrf_token %}<button class="dropdown-item">Mark Aired</button></form></li>
+                    {% endif %}
+                    {% if t.status == 'pending' or t.status == 'approved' or t.status == 'on_air' %}
+                      <li><form method="post" action="{% url 'tickers:transition' t.pk 'recall' %}">{% csrf_token %}<button class="dropdown-item">Recall to Draft</button></form></li>
+                    {% endif %}
+                    {% if can_manage and t.status != 'on_air' %}
+                      <li><hr class="dropdown-divider"></li>
+                      <li><form method="post" action="{% url 'tickers:transition' t.pk 'delete' %}" onsubmit="return confirm('Delete this ticker?');">{% csrf_token %}<button class="dropdown-item text-danger">Delete</button></form></li>
+                    {% endif %}
+                  </ul>
+                </div>
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="7"><div class="empty-state">No tickers yet.</div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endblock %}
